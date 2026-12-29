@@ -21,14 +21,15 @@
 
 #pragma once
 
-#define CSVTOOL_VERSION "v20.01.06"
+#define CSVTOOL_VERSION "v26.12.29"
 
 #include <fstream>
 #include <iostream>
+#include <memory>            // For unique_ptr
 #include <string>
 #include <vector>
 #include <sys/stat.h>
-#include<cstring>           // For strchr()
+#include <cstring>          // For strchr()
 
 namespace CsvTool {
 
@@ -56,17 +57,20 @@ class IBuffer {
     bool mEof = false;
     
 public:
-    IBuffer(const char* file, int flags) {
+    IBuffer(const char* file, std::ios_base::openmode flags) {
         in.open(file, flags);
 #ifdef BUFFER_ENTIRE_FILE
         struct stat stat_buf;
         int rc = stat(file, &stat_buf);
         if  (rc == 0 &&  stat_buf.st_size > 0) {
             BUFFER_SIZE = stat_buf.st_size;
-            mAllocBuffer = std::make_unique<char[]>(stat_buf.st_size);
+            mAllocBuffer = std::unique_ptr<char[]>(new char[BUFFER_SIZE]);
             mBuffer = mAllocBuffer.get();
         }
 #endif
+    }
+    bool is_open() const {
+        return in.is_open();
     }
     void close() {
         in.close();
@@ -79,13 +83,16 @@ public:
             ch = mBuffer[inPos++];
             return true;
         }
-        if (!in.eof()) {
+        if (in) {
             inPos = 0;
-            inLen = in.read(mBuffer, BUFFER_SIZE).gcount();
-            return get(ch);
+            inLen = (size_t)in.read(mBuffer, BUFFER_SIZE).gcount();
+            if (inLen > 0) {
+                ch = mBuffer[inPos++];
+                return true;
+            }
         }
         mEof = true;
-        return !mEof;
+        return false;
     }
 };
 typedef IBuffer CsvStream;
@@ -113,18 +120,27 @@ class CsvParser
   public:
 
     // Parse a CSV row from input stream, store in fields using field as working storage.
+    // Fields are appended, so caller should clear fields between calls.
+    // A blank line returns true with no fields added. Returns false at end of input.
     bool getRow(CsvStream& istream, std::string& field, CsvFields& fields)  {
-        char ch;
-        while (!istream.eof()) {
+        char ch = '\0';
+        bool afterDelim = false;
+        while (true) {
             field.clear();
             
             // Remove unwanted leading characters.
-            while (istream.get(ch) && (ch == space || ch == ignoreEOL));
-            if (ch == inEOL || ch == '\0')
-                return !istream.eof();
+            bool got;
+            while ((got = !!istream.get(ch)) && ch != delim && ch != inEOL
+                    && (ch == space || ch == ignoreEOL));
+            if (!got || ch == inEOL) {
+                // Delimiter at end of row is followed by an empty field.
+                if (afterDelim)
+                    fields.push_back(field);
+                return got || afterDelim;
+            }
            
 #ifdef SUPPORT_QUOTED_VALUES
-            if (strchr(quotes, ch) != nullptr)  {
+            if (ch != '\0' && strchr(quotes, ch) != nullptr)  {
                 // Handle quoted field.
                 char quote = ch;
                 bool addQuote = keepQuotes;
@@ -136,10 +152,10 @@ class CsvParser
                     }
                     addQuote = true;
                     // Handle escaped field.
-                } while (istream.get(ch) && ch == quote);
-                if (ch != delim && ch != inEOL) {
-                    while (istream.get(ch) && ch != delim && ch != inEOL);
-                }
+                } while ((got = !!istream.get(ch)) && ch == quote);
+                // Ignore anything between closing quote and delimiter.
+                while (got && ch != delim && ch != inEOL)
+                    got = !!istream.get(ch);
                 if (keepQuotes)
                     field.push_back(quote);
             }
@@ -152,14 +168,13 @@ class CsvParser
                     } else if (ch != ignoreEOL) {
                         field.push_back(ch);
                     }
-                } while (istream.get(ch));
+                } while ((got = !!istream.get(ch)));
             }
             fields.push_back(field);
-            if (ch == inEOL)
-                break;
+            if (!got || ch == inEOL)
+                return true;
+            afterDelim = true;
         }
-
-        return !fields.empty(); //  !istream.eof();
     }
 };
 

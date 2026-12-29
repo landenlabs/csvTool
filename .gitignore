@@ -1,3 +1,13 @@
 DerivedData/
 xcuserdata/
 .DS_Store
+
+# Build output
+build/
+*.o
+*.obj
+*.exe
+csvTool/csvTool
+csvTool/csvtool1
+csvTool/main
+csvTool/tester

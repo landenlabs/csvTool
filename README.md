@@ -12,6 +12,46 @@ Simple compact fast CSV parser in single class header file.
 3. Fields spanning multiple lines
 4. Quoted fields
 5. Escaped - double quoted fields
+6. Command line tool to display a CSV file as an aligned table
+
+### Build
+
+With CMake (Windows, macOS, Linux):
+```
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release
+```
+`ctest --test-dir` needs CMake 3.20 or newer, otherwise run `ctest -C Release` inside the build directory.
+
+Or with make:
+```
+cd csvTool
+make
+make test
+```
+
+### Command line
+
+```
+csvTool [options] file.csv
+
+  -d, --delim <char>   Field delimiter, default is comma. Use \t or tab for a tab
+  -H, --header         Underline first row as column headers
+  -c, --count          Display only the number of rows
+  -k, --keep-quotes    Keep quotes around quoted fields
+      --cr             Rows end with CR, default is LF or CRLF
+  -h, --help           Display this help
+      --version        Display version
+```
+
+Example:
+```
+csvTool --header data/comma_in_quotes.csv
+first | last | address     | city        | zip
+------+------+-------------+-------------+------
+John  | Doe  | 120 any st. | Anytown, WW | 08123
+```
  
 ***  
   
@@ -138,6 +178,8 @@ Example adjusting the parser:
 
 ### CSV Performance
 
+These measurements were made with v20.01.06, which only counted rows. Use `--count` for the same behavior.
+
 Comparing performance of CsvTool and AriaFallah's parser:
 
 **Compare compiled code size**
@@ -206,14 +248,14 @@ Performance is similar for both cpu and memory, so call it a tie.
 ### Test / Validate
 
 I used AriaFallah test suite and validate the parser.
-Compile the tester.cpp program and run it above the data directory.
+Run it from the project root, so it can find the data directory.
 
 ```
-clang++ -std=c++11 tester.cpp -o tester
+clang++ -std=c++11 csvTool/tester.cpp -o csvTool/tester
 
 csvTool/tester
 ===============================================================================
-All tests passed (14 assertions in 14 test cases)
+All tests passed (17 assertions in 16 test cases)
 ```
 
 [To Top](#csv) 
@@ -225,18 +267,13 @@ The main.cpp source file and csvtool.h  have a collection of pre-compiler switch
 Example compiler commands:
 ```
 clang++ -std=c++11 -O2 -DUSE_IBUFFER  main.cpp -o bin/csvTool
-clang++ -std=c++11 -O2 -DKEEP_ROWS -DDUMP_TABLE  main.cpp -o bin/csvTool 
+clang++ -std=c++11 -O2 -DUSE_IBUFFER -DBUFFER_ENTIRE_FILE  main.cpp -o bin/csvTool
 ```
 
 
 Code comment block listing all the pre-compiler switches:
 ```cpp
 // Build options (defines set in code or compile command):
-//
-//  #define KEEP_ROWS               // Keep parsed rows, default just counts rows
-//  #define USE_KEEP_QUTOES         // Keep original quotes, default removes quotes
-//  #define DUMP_TABLE              // Dump CSV table to terminal, default count rows.
-//  #define USE_CR_EOL              // Force CR line terminator, defaults to LF and CRLF
 //
 // Default no special input buffer, use either USE_IBUFFER or one of these but not both:
 //  #define USE_BIG_STACK_BUFFER    // 128K stack input buffer
@@ -259,54 +296,14 @@ You can provide a private buffer either on the Stack or Heap.
 #endif
 #ifdef USE_BIG_HEAP_BUFFER
     static constexpr int BUFFER_SIZE = 1024 * 128;
-    vector<char> bigBuffer(BUFFER_SIZE);
+    std::vector<char> bigBuffer(BUFFER_SIZE);
     inFS.rdbuf()->pubsetbuf(&bigBuffer[0], BUFFER_SIZE);
 #endif
 ```
 
-I also provide a custom input stream which includes buffering. 
-```cpp
-#ifdef USE_IBUFFER
-// ===============================================================================================
-// Custom buffered input stream.
-class IBuffer {
-  
-    std::ifstream in;
-    static constexpr int BUFFER_SIZE = 1024 * 128;
-    char mBuffer[BUFFER_SIZE]{};
-    size_t inPos = BUFFER_SIZE;
-    size_t inLen = BUFFER_SIZE;
-    bool mEof = false;
-    
-public:
-    IBuffer(const char* file, int flags) {
-        in.open(file, flags);
-    }
-    void close() {
-        in.close();
-    }
-    bool eof() {
-        return mEof;
-    }
-    bool get(char& ch) {
-        if (inPos < inLen) {
-            ch = mBuffer[inPos++];
-            return true;
-        }
-        if (!in.eof()) {
-            inPos = 0;
-            inLen = in.read(mBuffer, BUFFER_SIZE).gcount();
-            return get(ch);
-        }
-        mEof = true;
-        return !mEof;
-    }
-};
-typedef IBuffer CsvStream;
-#else
-typedef std::ifstream CsvStream;
-#endif
-```
+I also provide a custom input stream which includes buffering, see `IBuffer` in csvtool.h.
+Enable it with `USE_IBUFFER`.
+
 [To Top](#csv) 
 
 

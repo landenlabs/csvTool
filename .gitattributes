@@ -1,0 +1,2 @@
+# Test data has deliberate LF, CRLF and CR line endings, never convert them.
+data/*.csv -text

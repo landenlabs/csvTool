@@ -1,10 +1,23 @@
-CXX = clang++
-CXXFLAGS = -std=c++11
+# Uses make's default compiler, override with:  make CXX=clang++
+CXXFLAGS = -std=c++11 -O2
 
-all: main.o tester.o
+ifeq ($(OS),Windows_NT)
+EXE = .exe
+endif
 
-%.o: %.cpp
-	$(CXX) $(CXXFLAGS) $< -o $@
+all: csvTool$(EXE) tester$(EXE)
+
+csvTool$(EXE): main.cpp csvtool.h
+	$(CXX) $(CXXFLAGS) main.cpp -o $@
+
+tester$(EXE): tester.cpp csvtool.h catch.hpp
+	$(CXX) $(CXXFLAGS) tester.cpp -o $@
+
+# Tests open ./data/*.csv so run from the project root.
+test: tester$(EXE)
+	cd .. && ./csvTool/tester$(EXE)
 
 clean:
-	rm -rf *.o*
+	rm -f csvTool$(EXE) tester$(EXE) *.o
+
+.PHONY: all test clean

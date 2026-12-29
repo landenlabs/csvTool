@@ -1,4 +1,5 @@
 #define CATCH_CONFIG_MAIN
+#define CATCH_CONFIG_NO_POSIX_SIGNALS   // Bundled Catch signal code fails to compile with glibc 2.34+
 
 #include <fstream>
 #include "catch.hpp"
@@ -7,7 +8,7 @@
 using namespace CsvTool;
 typedef std::vector<CsvRow> CSV;
 
-CSV read_all(std::ifstream& inFS, char d=',', char inEOL='\n') {
+CSV read_all(CsvStream& inFS, char d=',', char inEOL='\n') {
   std::string field;
   CsvParser p;
   CSV csv;
@@ -25,7 +26,7 @@ CSV read_all(std::ifstream& inFS, char d=',', char inEOL='\n') {
 
 
 TEST_CASE("comma in quotes") {
-  std::ifstream f("./data/comma_in_quotes.csv");
+  CsvStream f("./data/comma_in_quotes.csv", std::ifstream::binary);
   CSV expected = {
     { "first", "last", "address", "city", "zip" },
     { "John", "Doe", "120 any st.", "Anytown, WW", "08123" }
@@ -34,7 +35,7 @@ TEST_CASE("comma in quotes") {
 }
 
 TEST_CASE("empty") {
-  std::ifstream f("./data/empty.csv");
+  CsvStream f("./data/empty.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "", "" },
@@ -43,8 +44,9 @@ TEST_CASE("empty") {
   CHECK(read_all(f) == expected);
 }
 
+// Data file has CR only line endings.
 TEST_CASE("empty crlf") {
-  std::ifstream f("./data/empty_crlf.csv");
+  CsvStream f("./data/empty_crlf.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "", "" },
@@ -54,7 +56,7 @@ TEST_CASE("empty crlf") {
 }
 
 TEST_CASE("escaped quotes") {
-  std::ifstream f("./data/escaped_quotes.csv");
+  CsvStream f("./data/escaped_quotes.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b" },
     { "1", R"(ha "ha" ha)" },
@@ -64,7 +66,7 @@ TEST_CASE("escaped quotes") {
 }
 
 TEST_CASE("json") {
-  std::ifstream f("./data/json.csv");
+  CsvStream f("./data/json.csv", std::ifstream::binary);
   CSV expected = {
     { "key","val" },
     { "1", R"({"type": "Point", "coordinates": [102.0, 0.5]})" }
@@ -73,7 +75,7 @@ TEST_CASE("json") {
 }
 
 TEST_CASE("newlines") {
-  std::ifstream f("./data/newlines.csv");
+  CsvStream f("./data/newlines.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" },
@@ -84,7 +86,7 @@ TEST_CASE("newlines") {
 }
 
 TEST_CASE("newlines crlf") {
-  std::ifstream f("./data/newlines_crlf.csv");
+  CsvStream f("./data/newlines_crlf.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" },
@@ -95,7 +97,7 @@ TEST_CASE("newlines crlf") {
 }
 
 TEST_CASE("quotes and newlines") {
-  std::ifstream f("./data/quotes_and_newlines.csv");
+  CsvStream f("./data/quotes_and_newlines.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b" },
     { "1", "ha \n\"ha\" \nha" },
@@ -105,7 +107,7 @@ TEST_CASE("quotes and newlines") {
 }
 
 TEST_CASE("simple") {
-  std::ifstream f("./data/simple.csv");
+  CsvStream f("./data/simple.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" }
@@ -114,7 +116,7 @@ TEST_CASE("simple") {
 }
 
 TEST_CASE("simple crlf") {
-  std::ifstream f("./data/simple_crlf.csv");
+  CsvStream f("./data/simple_crlf.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" }
@@ -123,7 +125,7 @@ TEST_CASE("simple crlf") {
 }
 
 TEST_CASE("utf8") {
-  std::ifstream f("./data/utf8.csv");
+  CsvStream f("./data/utf8.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" },
@@ -133,7 +135,7 @@ TEST_CASE("utf8") {
 }
 
 TEST_CASE("different delimiter") {
-  std::ifstream f("./data/delimiter.csv");
+  CsvStream f("./data/delimiter.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" },
@@ -143,7 +145,7 @@ TEST_CASE("different delimiter") {
 }
 
 TEST_CASE("different terminator") {
-  std::ifstream f("./data/terminator.csv");
+  CsvStream f("./data/terminator.csv", std::ifstream::binary);
   CSV expected = {
     { "a", "b", "c" },
     { "1", "2", "3" },
@@ -153,9 +155,26 @@ TEST_CASE("different terminator") {
 }
 
 TEST_CASE("different quote") {
-  std::ifstream f("./data/quote.csv");
+  CsvStream f("./data/quote.csv", std::ifstream::binary);
   CSV expected = {
     { "1, 2, 3", "4, 5, 6", "\n7\n8\n9" }
   };
   CHECK(read_all(f) == expected);
+}
+
+TEST_CASE("trailing empty fields") {
+  CsvStream f("./data/trailing_empty.csv", std::ifstream::binary);
+  CSV expected = {
+    { "a", "b", "c" },
+    { "1", "", "" },
+    { "", "", "" },
+    { "4", "5", "" }
+  };
+  CHECK(read_all(f) == expected);
+}
+
+TEST_CASE("missing file") {
+  CsvStream f("./data/no-such-file.csv", std::ifstream::binary);
+  CHECK_FALSE(f.is_open());
+  CHECK(read_all(f).empty());
 }

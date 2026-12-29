@@ -1,20 +1,84 @@
+csvTool
 
-# LanDen Labs - CsvTool (csv parser)
-CsvTool [Home website](http://landenlabs.com)  
-8-Jan-2020  
-  
-### Compact Fast CSV Parser   
-Simple compact fast CSV parser in single class header file.
+### C++ CSV Parser and Table Display <!-- VERSION -->v26.12.29 - <!-- DATE -->29-Dec-2026
 
-## Key features   
-1. Both CR and CRLF line termination
-2. Custom line termination
-3. Fields spanning multiple lines
-4. Quoted fields
-5. Escaped - double quoted fields
-6. Command line tool to display a CSV file as an aligned table
+Visit the [LanDen Labs website](https://landenlabs.com) for more programs.
 
-### Build
+## Author / credits
+![LanDen Labs](screens/landenlabs.webp)
+
+Author:
+  Dennis Lang 2019-2026
+  https://landenlabs.com
+
+## Description
+
+csvTool is a command line program which reads a CSV (comma separated values) file and displays it
+as a table with aligned columns. It can also just count the rows.
+
+The parser is a small, fast, single header file, [csvtool.h](csvTool/csvtool.h), which you can use in your own C++11 programs.
+See [CSV Parser](#csv).
+
+### Features include:
+ * Display a CSV file as an aligned table, optionally with an underlined header row
+ * Custom field delimiter, such as tab or semicolon
+ * LF, CRLF or CR line endings
+ * Quoted fields, using single or double quotes
+ * Escaped (doubled) quotes inside quoted fields
+ * Quoted fields which span multiple lines
+ * UTF-8 text
+
+## Usage
+
+```
+csvTool [options] file.csv
+```
+
+| Option | Description |
+|--|--|
+| `-d`, `--delim <char>` | Field delimiter, a single character. Default is comma. Use `\t` or `tab` for a tab |
+| `-H`, `--header` | Underline first row as column headers |
+| `-c`, `--count` | Display only the number of rows |
+| `-k`, `--keep-quotes` | Keep quotes around quoted fields |
+| `--cr` | Rows end with CR. Default is LF or CRLF |
+| `-h`, `--help` | Display help |
+| `--version` | Display version |
+
+Exit code is 0 for success, 1 if the file cannot be opened and 2 for invalid options.
+
+### Examples
+
+Display with column headers:
+```
+csvTool --header data/comma_in_quotes.csv
+
+first | last | address     | city        | zip
+------+------+-------------+-------------+------
+John  | Doe  | 120 any st. | Anytown, WW | 08123
+```
+
+Semicolon delimiter (quote it, because `;` is special to most shells):
+```
+csvTool -d ";" data/delimiter.csv
+
+a | b | c
+1 | 2 | 3
+4 | 5 | ,
+```
+
+Count rows:
+```
+csvTool --count data/test1.csv
+
+110
+```
+
+### Notes
+ * Line breaks and tabs inside a field are displayed as `\n`, `\r` and `\t`, so each row stays on one line.
+ * Columns containing wide characters, such as Chinese or emoji, may not line up.
+ * A field starting with an apostrophe is treated as a quoted field.
+
+## Build
 
 With CMake (Windows, macOS, Linux):
 ```
@@ -31,44 +95,8 @@ make
 make test
 ```
 
-### Command line
-
-```
-csvTool [options] file.csv
-
-  -d, --delim <char>   Field delimiter, default is comma. Use \t or tab for a tab
-  -H, --header         Underline first row as column headers
-  -c, --count          Display only the number of rows
-  -k, --keep-quotes    Keep quotes around quoted fields
-      --cr             Rows end with CR, default is LF or CRLF
-  -h, --help           Display this help
-      --version        Display version
-```
-
-Example:
-```
-csvTool --header data/comma_in_quotes.csv
-first | last | address     | city        | zip
-------+------+-------------+-------------+------
-John  | Doe  | 120 any st. | Anytown, WW | 08123
-```
- 
-***  
-  
-[Home webpage ](http://landenlabs.com/index.html) 
-
-Related implementations:
-
-* [stackoverflow discussion on CSV parser](https://stackoverflow.com/questions/1120140/how-can-i-read-and-parse-csv-files-in-c)
-* [AriaFallah/csv-parser](https://github.com/AriaFallah/csv-parser)
-* [ben-strasser/fast-cpp-csv-parser](https://github.com/ben-strasser/fast-cpp-csv-parser)
-* [Chris Welshman/cwcsv](https://github.com/cwzx/cwcsv)
-* [What is the Fastest CSV Parser](http://datahunters.us/fastest-csv-parser)
-* [CSV command line tool](https://github.com/BurntSushi/xsv)
-  
----  
 <a name="csv"></a>  
-### CSV Parser 
+## CSV Parser 
   
   Example usage to read, parse and store CSV table.
   
@@ -111,7 +139,7 @@ int main(int argc, const char *argv[])
 }
 ```
 
-Altnerate version to read header and then rows.
+Alternate version to read header and then rows.
 ```cpp
 int readCsvHeaderThenRows(int argc, const char *argv[])
 {
@@ -141,8 +169,8 @@ int readCsvHeaderThenRows(int argc, const char *argv[])
 
 
 The CSV parser  adjustments:
-```cppp
-    char delim = ',';             // field delimeters
+```cpp
+    char delim = ',';             // field delimiters
     const char* quotes = "'\"";   // quoting characters
     char inEOL = '\n';            // input End-Of-Line character
     bool keepQuotes = false;	  // keep quotes in parsed fields
@@ -190,7 +218,7 @@ clang++ -std=c++11 -O2 csvtool.cpp -o csvtoolO2
      72,688  csvTool     ; Default compilation
      29,916  csvToolO2   ; Optimized
 
-[AriaFallah csv parser]([https://github.com/AriaFallah/csv-parser](https://github.com/AriaFallah/csv-parser))
+[AriaFallah csv parser](https://github.com/AriaFallah/csv-parser)
 
      79,076  csvparser     ; AriaFallah's csv parser
      30,304  csvparserO2   ; AriaFallah's csv parser optimized
@@ -285,7 +313,7 @@ Code comment block listing all the pre-compiler switches:
 
 ```
 
-If you have very laerge files, or poor file system performnace and have adequte memory you can adjust the input buffer.
+If you have very large files, or poor file system performance and have adequate memory you can adjust the input buffer.
 You can provide a private buffer either on the Stack or Heap.
 ```
     // Optional input buffering hacks
@@ -304,30 +332,27 @@ You can provide a private buffer either on the Stack or Heap.
 I also provide a custom input stream which includes buffering, see `IBuffer` in csvtool.h.
 Enable it with `USE_IBUFFER`.
 
-[To Top](#csv) 
+[To Top](#csv)
 
+### Related implementations
 
-# Web Page  
-  
-[Home web page](http://landenlabs.com/android/index.html) for more information.  
-  
-[To Top](#csv)  
-# License  
-  
-```  
-Copyright 2019 Dennis Lang  
-  
-Licensed under the Apache License, Version 2.0 (the "License");  
-you may not use this file except in compliance with the License.  
-You may obtain a copy of the License at  
-  
- http://www.apache.org/licenses/LICENSE-2.0  
-Unless required by applicable law or agreed to in writing, software  
-distributed under the License is distributed on an "AS IS" BASIS,  
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  
-See the License for the specific language governing permissions and  
-limitations under the License.  
-```   
-  
-[To Top](#csv)  
-<br>[Home website](http://landenlabs.com)
+* [stackoverflow discussion on CSV parser](https://stackoverflow.com/questions/1120140/how-can-i-read-and-parse-csv-files-in-c)
+* [AriaFallah/csv-parser](https://github.com/AriaFallah/csv-parser)
+* [ben-strasser/fast-cpp-csv-parser](https://github.com/ben-strasser/fast-cpp-csv-parser)
+* [Chris Welshman/cwcsv](https://github.com/cwzx/cwcsv)
+* [What is the Fastest CSV Parser](http://datahunters.us/fastest-csv-parser)
+* [CSV command line tool](https://github.com/BurntSushi/xsv)
+
+## License
+
+Copyright (c) 2019-2026 Dennis Lang, LanDen Labs
+
+csvTool is open source under the [Apache License 2.0](LICENSE).
+
+The test program includes [Catch2](https://github.com/catchorg/Catch2), which has its own license (Boost Software License 1.0).
+
+## Privacy
+
+csvTool collects no data and makes no network connections.
+
+[Top](#top)

@@ -1,3 +1,6 @@
+# Copyright (C) 2019-2026 Dennis Lang (landenlabs@gmail.com)
+# Licensed under the Apache License, Version 2.0, see LICENSE file.
+
 cmake_minimum_required(VERSION 3.10)
 project(csvTool CXX)
 

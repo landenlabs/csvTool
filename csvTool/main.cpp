@@ -4,7 +4,7 @@
 // Created by Dennis Lang on 3-Jan-2020
 //
 // ---
-// Copyright (C) 2019 Dennis Lang (landenlabs@gmail.com)
+// Copyright (C) 2019-2026 Dennis Lang (landenlabs@gmail.com)
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -105,6 +105,7 @@ static void printTable(CsvTable& table, bool header) {
 // ===============================================================================================
 static void usage(std::ostream& out) {
     out << "csvTool " CSVTOOL_VERSION " - parse a CSV file and display it as a table\n"
+        "Copyright (c) 2019-2026 Dennis Lang, LanDen Labs. Apache License 2.0\n"
         "\n"
         "Usage: csvTool [options] file.csv\n"
         "\n"

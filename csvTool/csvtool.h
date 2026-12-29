@@ -4,7 +4,7 @@
 // Created by Dennis Lang on 3-Jan-2020
 //
 // ---
-// Copyright (C) 2019 Dennis Lang (landenlabs@gmail.com)
+// Copyright (C) 2019-2026 Dennis Lang (landenlabs@gmail.com)
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
